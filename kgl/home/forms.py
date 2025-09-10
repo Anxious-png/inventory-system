@@ -10,9 +10,10 @@ class StockForm(ModelForm):
         fields = '__all__'  # Include all fields from the Stock model   
 
 class UpdateStockForm(ModelForm):
+    received_quantity = forms.IntegerField()
     class Meta:
         model = Stock
-        fields = ['quantity'] 
+        fields = ['quantity', 'tonnage_kgs']
 
 class IssueItemForm(forms.Form):
     produce = forms.ModelChoiceField(queryset=Stock.objects.all(), label="Select Produce")
@@ -34,7 +35,7 @@ class ProcurementForm(ModelForm):
 class UserCreation(UserCreationForm):
     class Meta:
         model = Userprofile
-        fields = '__all__'
+        fields = ['username', 'email', 'branch', 'is_manager', 'is_salesagent', 'is_owner', 'profile_picture']
     def save(self, commit=True):
         user = super(UserCreation, self).save(commit=False)
     
@@ -46,5 +47,10 @@ class UserCreation(UserCreationForm):
 class CreditSaleForm(forms.ModelForm):
     class Meta:
         model = CreditSale
-        fields = ['produce', 'buyer_name', 'national_id', 'tonnage_kgs', 'amount_due_ugx', 'sales_agent', 'due_date']
+        fields = ['produce', 'buyer_name', 'national_id', 'tonnage_kgs', 'branch', 'amount_due_ugx', 'sales_agent', 'due_date']
+
+class CreditPaymentForm(forms.ModelForm):
+    class Meta:
+        model = CreditPayment
+        fields = '__all__' 
     

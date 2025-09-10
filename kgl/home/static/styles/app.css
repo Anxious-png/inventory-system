@@ -7,7 +7,7 @@ body {
     margin: 0;
     padding: 0;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: linear-gradient(135deg, #6e8efb, #a777e3);
+    background: linear-gradient(135deg, #1d7215, #25ce8a);
     min-height: 100vh;
   }
   
@@ -43,7 +43,7 @@ body {
   
   /* Title styling */
   h1 {
-    color: #800020 !important;
+    color: black !important;
     font-weight: 600;
     margin: 0;
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -62,7 +62,7 @@ body {
   
   .form-control:focus {
     background: rgba(255, 255, 255, 0.25);
-    border-color: #800020;
+    border-color: rgb(21, 206, 206);
     box-shadow: 0 0 0 0.2rem rgba(128, 0, 32, 0.25);
   }
   
@@ -75,8 +75,8 @@ body {
   
   /* Button styling */
   .btn-info.btn_danger {
-    background-color: #800020 !important;
-    border-color: #800020 !important;
+    background-color: #0b8b09 !important;
+    border-color: #08630e !important;
     color: white !important;
     border-radius: 8px;
     font-weight: 600;
@@ -86,8 +86,8 @@ body {
   }
   
   .btn-info.btn_danger:hover {
-    background-color: #600018 !important;
-    border-color: #600018 !important;
+    background-color: #acd8d1 !important;
+    border-color: #c2b4b7 !important;
     transform: translateY(-2px);
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
   }

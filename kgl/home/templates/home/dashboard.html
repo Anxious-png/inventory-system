@@ -5,232 +5,266 @@
 
 {% block content %}
 <style>
-    /* Inventory Page Styles */
-body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background-image: url(/kgl/home/static/images/img2.jpg);
-    margin: 0;
-    padding: 0;
-}
+    /* Global Body Styling */
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: whitesmoke;
+        margin: 0;
+        padding: 0;
+        color: #333;
+    }
+    
+    /* Sidebar Improvements */
+    .sidebar {
+        background: rgb(16, 168, 120); /* Light transparent */
+        backdrop-filter: blur(14px); /* Frosted glass effect */
+        -webkit-backdrop-filter: blur(14px);
+        box-shadow: 0 4px 30px rgba(16, 168, 120, 0.5);
+        border-right: 1px solid rgba(255, 255, 255, 0.2);
+        height: 100vh;
+        padding-top: 2rem;
+    }
+    
+    .sidebar .nav-link {
+        font-size: 1.1rem;
+        padding: 15px 20px;
+        margin-bottom: 25px;
+        border-radius: 8px;
+        transition: background 0.5s, transform 0.3s;
+        color: #f0f0f0;
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+    }
+    
+    .sidebar .nav-link i, 
+    .sidebar .nav-link svg {
+        margin-right: 12px;
+        font-size: 1.2rem;
+    }
+    
+    .sidebar .nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.2);
+        transform: translateX(6px);
+    }
+    
+    /* Active link styling */
+    .sidebar .nav-link.active {
+        background-color: rgba(255, 255, 255, 0.3);
+        font-weight: 600;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+    
+    /* Welcome Header */
+    h2.text-white {
+        text-shadow: 1px 1px 4px rgb(16, 168, 120);
+        font-size: 2rem;
+        font-weight: 600;
+        text-shadow: 1px 1px 4px green;
+    }
 
-/* Header Section */
-.inventory-header {
-    text-align: center;
-    padding: 30px 20px;
-    background-color: firebrick;
-    color: white;
-}
+    /* Produce Card Container */
+    .produce-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 30px;
+        justify-content: center;
+        padding: 30px 10px;
+    }
 
-.inventory-header h1 {
-    margin: 0;
-    font-size: 2.5rem;
-}
+    /* Card Styling */
+    .produce-card {
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-radius: 18px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+        width: 280px;
+        padding: 25px 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+    }
 
-.inventory-header p {
-    margin-top: 10px;
-    font-size: 1.2rem;
-}
+    .produce-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+    }
 
-/* Filters Section */
-.filters {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 15px;
-    margin: 20px 0;
-}
+    /* Card Header */
+    .produce-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+    }
 
-.filters select,
-.filters input {
-    padding: 10px 15px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    font-size: 1rem;
-    width: 220px;
-}
+    .produce-header h2 {
+        font-size: 1.4rem;
+        color: #2e2e2e;
+        font-weight: bold;
+        margin: 0;
+    }
 
-/* Produce Cards Container */
-.produce-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 25px;
-    justify-content: center;
-    padding: 20px;
-    background-image: url(/static/images/img2.png/);
-}
+    .produce-type {
+        font-size: 0.85rem;
+        background-color: #e0f0ff;
+        color: blue;
+        padding: 5px 10px;
+        border-radius: 12px;
+        font-weight: 500;
+    }
 
-/* Individual Produce Card */
-.produce-card {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px); /* frosted glass effect */
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid #e0e0e0;
-    border-radius: 20px;
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
-    color: #9a3a3a;
-    border-radius: 12px;
-    width: 300px;
-    padding: 20px;
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    display: flex;
-    justify-content: space-between;
-    flex-direction: column;
-    min-height: 300px;
-}
+    /* Price Display */
+    .produce-price {
+        margin-bottom: 16px;
+    }
 
-.produce-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 12px 20px rgba(0, 0, 0, 0.12);
-}
+    .price-label {
+        font-weight: 600;
+        color: #555;
+    }
 
-/* Card Header */
-.produce-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 15px;
-}
+    .price-value {
+        font-size: 1.2rem;
+        color: #1b1b1b;
+        font-weight: bold;
+        margin-left: 6px;
+    }
 
-.produce-header h2 {
-    font-size: 1.5rem;
-    color: #333;
-}
+    /* Stock Display */
+    .stock-container h3 {
+        font-size: 1.1rem;
+        color: #3d3d3d;
+        margin-bottom: 10px;
+    }
 
-.produce-type {
-    font-size: 0.9rem;
-    color: #777;
-    background: #eef2f7;
-    padding: 5px 10px;
-    border-radius: 12px;
-}
+    .branch-stocks {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
 
-/* Price Section */
-.produce-price {
-    margin-bottom: 15px;
-}
+    .branch-stock {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: whitesmoke;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 0.95rem;
+    }
 
-.price-label {
-    font-weight: 600;
-    color: #555;
-}
+    .branch-name {
+        font-weight: 600;
+        color: #333;
+    }
 
-.price-value {
-    color: #0e120f;
-    font-size: 1.2rem;
-    margin-left: 5px;
-}
+    .stock-amount {
+        font-weight: bold;
+        color: #000;
+    }
 
-/* Stock Section */
-.stock-container {
-    margin-top: 10px;
-}
+    .low-stock {
+        background-color:  red;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 6px;
+        font-weight: bold;
+    }
 
-.stock-container h3 {
-    font-size: 1.2rem;
-    margin-bottom: 10px;
-    color: #444;
-}
+    @media (max-width: 768px) {
+        .produce-container {
+            flex-direction: column;
+            align-items: center;
+        }
 
-.branch-stocks {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
+        .sidebar {
+            display: none;
+        }
 
-.branch-stock {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #f2f2f2;
-    padding: 8px 12px;
-    border-radius: 8px;
-}
-
-.branch-name {
-    font-weight: 600;
-    color: #060505;
-}
-
-.stock-amount {
-    font-weight: bold;
-    color: #333;
-}
-
-/* Highlight low stock */
-.low-stock {
-    color: #f1cac7;
-    background-color: #8e4242;
-    padding: 5px 10px;
-    border-radius: 8px;
-}
-
+        h2.text-black {
+            text-align: center;
+        }
+    }
 </style>
-<div class="container-fluid" style="background-color: c; min-height: 100vh;">
+
+<div class="container-fluid" style="min-height: 100vh;">
     <div class="row">
-
-        <!-- Sidebar -->
-        <nav class="col-md-2 d-none d-md-block bg-dark sidebar shadow-sm vh-100">
-            <div class="position-sticky pt-3">
-                <ul class="nav flex-column">
-                   
-                    <li class="nav-item mb-2">
-                        <a class="nav-link text-white" href="{% url 'allstock' %}">📊 Cash Sale</a>
-                    </li>
-                    <li class="nav-item mb-2">
-                        <a class="nav-link text-white" href="{% url 'credit_list' %}">💳Credit Sales</a>
-                    </li>
-                    <li class="nav-item mb-2">
-                        <a class="nav-link text-white" href="{% url 'procurement_list' %}">Procurement</a>
-                    </li>
-                    <li class="nav-item mb-2">
-                        <a class="nav-link text-white" href="{% url 'receipt' %}">🧾Receipt</a>
-                    </li>
-                    <li class="nav-item mt-4">
-                        <a class="nav-link text-danger" href="">Logout</a>
-                    </li>
-                </ul>
-            </div>
-        </nav>
-
-        <!-- Main Content -->
-        <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 mt-4">
-            <h2 class="mb-4 text-white">Welcome, Manager</h2>
-
+      <!-- Sidebar -->
+      
+      <nav class="col-md-2 sidebar shadow-sm vh-100 position-fixed">
+        
+        <div class="pt-3">
+         
+          <ul class="nav flex-column">
+            <li class="nav-item">
+              <a class="nav-link text-white" href="{% url 'allstock' %}">
+                <i class="fas fa-chart-bar"></i> 📊Cash Sale
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-white" href="{% url 'credit_list' %}">
+                <i class="fas fa-credit-card"></i>💳 Credit Sales
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-white" href="{% url 'procurement_list' %}">
+                <i class="fas fa-shopping-cart"></i> Procurement
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-white" href="{% url 'user_list' %}">
+                <i class="fas fa-receipt"></i>🧾 Users
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-white" href="{% url 'receipt' %}">
+                <i class="fas fa-receipt"></i>🧾 Receipts
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link text-white" href="{% url 'reports' %}">
+                <i class="fas fa-chart-line"></i> Reports
+              </a>
+              
+            </li>
             
-        <div class="produce-container">
-            {% for produce, branch_stock in produce_stock.items %}
-            <div class="produce-card" data-type="{{ produce.produce_type }}">
-                <div class="produce-header">
-                    <h2>{{ produce.name }}</h2>
-                    <span class="produce-type">{{ produce.produce_type }}</span>
-                </div>
-                <div class="produce-price">
-                    <span class="price-label">Price:</span>
-                    <span class="price-value">{{ produce.price_per_kg }} per kg</span>
-                </div>
-                <div class="stock-container">
-                    <h3>Available Stock</h3>
-                    <div class="branch-stocks">
-                        {% for stock in branch_stock %}
-                        <div class="branch-stock">
-                            <div class="branch-name">{{ stock.branch.name }}</div>
-                            <div class="stock-amount {% if stock.quantity < 10 %}low-stock{% endif %}"></div>
-                            <div class="stock-amount {% if stock.quantity < 10 %}low-stock{% endif %}">
-                                {{ stock.quantity }} kg
-                            </div>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
+          </ul>
+          
         </div>
-        </main>
+      </nav>
+  
+      <!-- Main Content (margin left to avoid overlap with fixed sidebar) -->
+      <div class="col-md-10 offset-md-2 px-4">
+        <div class="mt-4">
+          <h2>Welcome, {{ user.username }} - Manager {{user.branch}}</h2>
+          <p>Manage stock, sales, and more efficiently</p>
+        </div>
+  
+        <div class="produce-container">
+          {% for item in branch_stock %}
+          <div class="produce-card" data-type="{{ item.produce.produce_type }}">
+            <div class="produce-header">
+              <h2>{{ item.produce.name }}</h2>
+              <span class="produce-type">{{ item.produce.produce_type }}</span>
+            </div>
+            <div class="produce-price">
+              <span class="price-label">Price:</span>
+              <span class="price-value">{{ item.produce.price_per_kg }} per kg</span>
+            </div>
+            <div class="stock-container">
+              <h3>Available Stock</h3>
+              <div class="branch-stock">
+                <div class="branch-name">{{ item.branch }}</div>
+                <div class="stock-amount {% if item.tonnage_kgs < 10 %}low-stock{% endif %}">
+                  {{ item.tonnage_kgs }} kg
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
         
-       
-        
-        
-    </div>
-</div>
 {% endblock %}

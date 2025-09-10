@@ -13,7 +13,7 @@ body {
     margin: 0;
     padding: 0;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: linear-gradient(135deg, rgb(153, 26, 26), aliceblue);
+    background: linear-gradient(135deg, green, rgb(16, 168, 120));
     min-height: 100vh;
   }
   
@@ -69,7 +69,7 @@ body {
   
   .form-control:focus {
     background: rgba(255, 255, 255, 0.25);
-    border-color: #800020;
+    border-color:  rgb(16, 168, 120);
     box-shadow: 0 0 0 0.2rem rgba(128, 0, 32, 0.25);
   }
   
@@ -83,7 +83,7 @@ body {
   /* Button styling */
   .btn-info.btn_danger {
     background-color: aliceblue;
-    border-color: #800020 ;
+    border-color:  rgb(16, 168, 120) ;
     color: white;
     border-radius: 8px;
     font-weight: 600;
@@ -93,8 +93,8 @@ body {
   }
   
   .btn-info.btn_danger:hover {
-    background-color: #600018 ;
-    border-color: #600018;
+    background-color: green ;
+    border-color:  rgb(16, 168, 120);
     transform: translateY(-2px);
     box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
   }
@@ -142,7 +142,7 @@ body {
                 {% csrf_token %}
                 {{ form | crispy }}
                 <br><br>
-            <input type="submit" value="Login" class="btn btn-info btn_danger btn-lg btn-block">
+            <input type="submit" value="Login" class="btn btn-info btn_danger btn-lg btn-block" style="background-color: aquamarine;">
             </form>
         </div>
     </div>

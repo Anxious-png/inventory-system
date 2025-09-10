@@ -1,0 +1,284 @@
+{% extends 'base.html' %}
+{% block content %}
+<style>
+    /* Modern User Table Styling for Karibu Grocery */
+
+/* Main container styling */
+.user-table-container {
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    margin-bottom: 2rem;
+    overflow: hidden;
+    font-weight: bold;
+}
+
+/* Page header styling */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    padding: 1rem 0;
+    font-weight: bolder;
+}
+
+.page-header h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #333;
+    margin: 0;
+}
+
+/* Add user button styling */
+.btn-add-user {
+    background-color: #11995c;
+    color: white;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-add-user:hover {
+    background-color: #0d7e4b;
+    transform: translateY(-2px);
+    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.1);
+}
+
+.btn-add-user:before {
+    content: "+";
+    font-size: 1.2rem;
+    font-weight: 400;
+}
+
+/* Table styling */
+.user-table {
+    width: 100%;
+    background-color: #fff;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.user-table thead {
+    background-color: rgb(16, 168, 120);
+    color: black;
+    font-size: large;
+    font-weight: bolder;
+}
+
+.user-table th {
+    padding: 1rem;
+    font-weight: 600;
+    color: #495057;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid #e9ecef;
+    text-align: left;
+}
+
+.user-table tbody tr {
+    transition: all 0.2s ease;
+}
+
+.user-table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.user-table td {
+    padding: 1rem;
+    vertical-align: middle;
+    border-bottom: 1px solid #e9ecef;
+}
+
+/* Profile image styling */
+.profile-image {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    border: 2px solid white;
+}
+
+.no-image {
+    display: inline-block;
+    width: 45px;
+    height: 45px;
+    line-height: 45px;
+    text-align: center;
+    background-color: #e9ecef;
+    color: #adb5bd;
+    border-radius: 50%;
+    font-style: italic;
+    font-size: 0.8rem;
+}
+
+/* Role styling with badges */
+.role-badge {
+    display: inline-block;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: 50rem;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: baseline;
+}
+
+.role-director {
+    background-color: #6f42c1;
+    color: white;
+}
+
+.role-manager {
+    background-color: #0d6efd;
+    color: white;
+}
+
+.role-agent {
+    background-color: #20c997;
+    color: white;
+}
+
+.role-none {
+    background-color: #6c757d;
+    color: white;
+}
+
+/* Branch styling */
+.branch-badge {
+    display: inline-block;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    color: #495057;
+    border-radius: 50rem;
+}
+
+.branch-none {
+    color: #6c757d;
+    font-style: italic;
+}
+
+/* Action buttons styling */
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+}
+
+.btn-edit {
+    background-color: #11995c;
+    color: white;
+    border: none;
+    padding: 0.35rem 0.65rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    transition: all 0.2s ease;
+}
+
+.btn-edit:hover {
+    background-color: #0d7e4b;
+}
+
+.btn-delete {
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    padding: 0.35rem 0.65rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    transition: all 0.2s ease;
+}
+
+.btn-delete:hover {
+    background-color: #bb2d3b;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .action-buttons {
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+    
+    .user-table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+</style>
+
+<div class="page-header">
+    <h2>User List</h2>
+    {% if request.user.is_manager %}
+    <a href="{% url 'user_add' %}" class="btn-add-user">Add User</a>
+    {% endif %}
+</div>
+
+<div class="user-table-container">
+    <table class="user-table">
+        <thead>
+            <tr>
+                <th>Photo</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Branch</th>
+                <th>Role</th>
+                {% if request.user.is_manager %}
+                <th>Actions</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>
+                    {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="Profile" class="profile-image">
+                    {% else %}
+                        <span class="no-image">No Image</span>
+                    {% endif %}
+                </td>
+                <td>{{ user.username }}</td>
+                <td>{{ user.email }}</td>
+                <td>
+                    {% if user.branch %}
+                        <span class="branch-badge">{{ user.branch }}</span>
+                    {% else %}
+                        <span class="branch-none">None</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if user.is_owner %}
+                        <span class="role-badge role-director">Director</span>
+                    {% elif user.is_manager %}
+                        <span class="role-badge role-manager">Manager</span>
+                    {% elif user.is_salesagent %}
+                        <span class="role-badge role-agent">Sales Agent</span>
+                    {% else %}
+                        <span class="role-badge role-none">Unassigned</span>
+                    {% endif %}
+                </td>
+                {% if request.user.is_manager %}
+                <td>
+                    <div class="action-buttons">
+                        <a href="{% url 'user_edit' user.id %}" class="btn-edit">Edit</a>
+                        <a href="{% url 'user_delete' user.id %}" class="btn-delete">Delete</a>
+                    </div>
+                </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

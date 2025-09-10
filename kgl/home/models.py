@@ -4,6 +4,10 @@ from django.core.validators import MinLengthValidator, MinValueValidator, RegexV
 from django.contrib.auth.models import AbstractUser,Group, Permission
 # Create your models here.
 
+BRANCH_CHOICES = [
+    ('Maganjo', 'Maganjo'),
+    ('Matugga', 'Matugga'),
+]
 
 class Userprofile(AbstractUser):
     is_salesagent = models.BooleanField(default=False)
@@ -11,9 +15,11 @@ class Userprofile(AbstractUser):
     is_owner = models.BooleanField(default=False)
     username = models.CharField(max_length=50, unique=True)
     email = models.EmailField(max_length=50, unique=True)
+    profile_picture = models.ImageField(upload_to='profile_pics/', blank=True, null=True)
     address = models.TextField(max_length=200, blank=False)
     phonenumber = models.CharField(max_length=20, blank=True)
     gender = models.CharField(max_length=10)
+    branch = models.CharField(max_length=20, choices=BRANCH_CHOICES, null=True, blank=True)
     groups = models.ManyToManyField(
         Group,
         related_name="userprofile_groups",
@@ -32,16 +38,6 @@ class Userprofile(AbstractUser):
        return self.username
     
 # BRANCH choices model alternative
-BRANCH_CHOICES = [
-    ('Maganjo', 'Maganjo'),
-    ('Matugga', 'Matugga'),
-]
-
-class Branch(models.Model):
-    name = models.CharField(max_length=50, choices=BRANCH_CHOICES, unique=True)
-
-    def __str__(self):
-        return self.name
 
 class Dealer(models.Model):
     DEALER_TYPES =[
@@ -62,6 +58,9 @@ class Produce(models.Model):
     name = models.CharField(max_length=100, unique=True)
     produce_type = models.CharField(max_length=50, validators=[MinLengthValidator(2)])
     price_per_kg = models.DecimalField(max_digits=10, decimal_places=2)
+
+    def __str__(self):
+        return self.name
     
     def get_stock_for_branch(self, branch): 
         stock = self.stock.filter(branch=branch)
@@ -107,7 +106,10 @@ class Stock(models.Model):
     tonnage_kgs = models.DecimalField(max_digits=10, decimal_places=2)
     last_updated = models.DateTimeField(auto_now=True)
        
-    
+    def save(self, *args, **kwargs):
+        # For example: if quantity is in kg already
+        self.tonnage_kgs = self.quantity
+        super().save(*args, **kwargs)
     def __str__(self):
         return f"{self.produce} - {self.branch} on {self.last_updated}"
 
@@ -176,3 +178,34 @@ class CreditSale(models.Model):
 
     def __str__(self):
         return f"{self.buyer_name} - {self.produce} on credit (Due: {self.due_date})"
+    def total_paid(self):
+        if not hasattr(self, 'payments'):
+           return 0
+        return sum(payment.amount_paid for payment in self.payments.all())
+
+    def balance_due(self):
+        return self.amount_due_ugx - self.total_paid()
+
+    def is_fully_paid(self):
+        return self.balance_due() <= 0
+    
+    def save(self, *args, **kwargs):
+        if self.pk:
+           self.is_paid = self.balance_due() <= 0
+        super().save(*args, **kwargs)
+    
+
+class CreditPayment(models.Model):
+    credit_sale = models.ForeignKey(CreditSale, on_delete=models.CASCADE, related_name='payments')
+    amount_paid = models.DecimalField(max_digits=15, decimal_places=2)
+    payment_date = models.DateField(auto_now_add=True)
+    received_by = models.ForeignKey(Userprofile, on_delete=models.SET_NULL, null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.amount_paid} UGX on {self.payment_date} for {self.credit_sale.buyer_name}"
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # Recalculate payment status on the related CreditSale
+        self.credit_sale.save()
+
+    

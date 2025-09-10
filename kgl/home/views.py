@@ -3,14 +3,19 @@ from django.contrib.auth import authenticate, login
 from django.contrib import messages
 from .models import *
 from .forms import *
+import logging
+from django.utils import timezone
+logger = logging.getLogger(__name__)
 from plotly.offline import plot
 import plotly.graph_objs as go
-from django.db.models import Sum
-from django.contrib.auth.decorators import login_required
+from django.db.models import Sum, Count
+from django.contrib.auth.decorators import login_required,user_passes_test
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import get_object_or_404
 from django.views.generic import DeleteView
 from django.urls import reverse_lazy
+from django.contrib.auth import logout
+from .models import BRANCH_CHOICES
 
 # Create your views here.
     
@@ -19,29 +24,16 @@ from django.urls import reverse_lazy
                
 
 def homepage(request):
-    branches = Branch.objects.all()
-    produce_stock = {}
-
-    # Fetching stock data for each produce in each branch
-    for produce in Produce.objects.all():
-        branch_stock = []
-        for branch in branches:
-            # Assuming you have a relationship between Branch and Produce for stock quantity
-            stock = produce.stock_set.filter(branch=branch).first()
-            stock_amount = stock.quantity if stock else 0
-            branch_stock.append({'branch': branch, 'quantity': stock_amount})
-        
-
-        produce_stock[produce] = branch_stock
-    print(produce_stock)
-
-    return render(request, 'home/index.html', {
-        'branches': branches,
-        'produce_stock': produce_stock,
-    })
+    products = Produce.objects.all()
+    return render(request, 'home/index.html', {'products': products})
+    
 
 def receipt(request):
-    sales = Sale.objects.all().order_by('-id')
+    if request.user.is_manager or request.user.is_salesagent:
+        sales = Sale.objects.filter(branch=request.user.branch)
+    else:
+        sales =Sale.objects.all()
+        sales = Sale.objects.all().order_by('-id')
     print(f"Number of sales found: {sales.count()}")
     return render(request, 'home/receipt.html', {'sales': sales})
 def receipt_detail(request, receipt_id):
@@ -53,24 +45,88 @@ def receipt_detail(request, receipt_id):
         messages.error(request, "Receipt not found!")
         return redirect('receipt')
 
-def addsales(request):
-    return render(request, 'home/addsales.html')
+def addsales(request, pk):
+    issued_sale = get_object_or_404(Sale, id=pk)
+
+    if request.method == 'POST':
+        salesform = SaleForm(request.POST)
+        if salesform.is_valid():
+            quantity_sold = salesform.cleaned_data['quantity']
+            
+            if quantity_sold > issued_sale.quantity:
+                salesform.add_error('quantity', 'Not enough stock available.')
+            else:
+                new_sale = salesform.save(commit=False)
+                new_sale.produce = issued_sale.produce
+                new_sale.price = issued_sale.produce.price_per_kg
+                new_sale.save()
+                
+                issued_sale.quantity -= quantity_sold
+                issued_sale.save()
+
+                return redirect('receipt')
+    else:
+        salesform = SaleForm(instance=issued_sale)
+
+    return render(request, 'home/addsales.html', {'issued_sale': issued_sale, 'salesform': salesform})
+
+# views.py
+def new_sale(request):
+    if request.method == 'POST':
+        form = SaleForm(request.POST)
+        if form.is_valid():
+            new_sale = form.save(commit=False)
+            new_sale.sales_agent = request.user
+            new_sale.branch = request.user.branch
+            new_sale.price = new_sale.produce.price_per_kg
+            new_sale.save()
+            return redirect('receipt')
+    else:
+        form = SaleForm()
+    return render(request, 'home/addsales.html', {'salesform': form})
 
 def allsales(request):
-    sales = Sale.objects.all().order_by('-id')
+    if request.user.is_manager or request.user.is_salesagent:
+        sales = Sale.objects.filter(branch=request.user.branch)
+    else:
+        sales = Sale.objects.all().order_by('-id')
     return render(request, 'home/allsales.html', {'sales': sales})
+def sale_detail(request, sale_id):
+    
+    sale = get_object_or_404(Sale, id=sale_id)
+    return render(request, 'home/sale_detail.html', {'sale': sale})
+
+@login_required
+def delete_sale(request, pk):
+    sale = get_object_or_404(Sale, pk=pk)
+
+    if request.method == 'POST':
+        sale.delete()
+        return redirect('allsales')
+
+    return render(request, 'home/sale.delete.html', {'sale': sale})
+
 
 def procurement_list(request):
+    if request.user.is_manager or request.user.is_salesagent:
+        procurements = Procurement.objects.filter(branch=request.user.branch)
+    else:
+
+        procurements = Procurement.objects.all()
+    return render(request, 'home/procurement.html', {'procurements': procurements})
+
+def procure(request):
 
     procurements = Procurement.objects.all()
-    return render(request, 'home/procurement.html', {'procurements': procurements})
+    return render(request, 'home/procure.html', {'procurements': procurements})
+
 
 def procurement_create(request):
     if request.method == 'POST':
         form = ProcurementForm(request.POST)
         if form.is_valid():
             procurement = form.save(commit=False)
-            procurement.recorded_by = request.user.userprofile
+            procurement.recorded_by = request.user
             procurement.save()
             return redirect('procurement_list')
     else:
@@ -98,8 +154,10 @@ def procurement_delete(request, pk):
     
 
 def allstock(request):
-    
-    stock = Stock.objects.all()
+    if request.user.is_manager or request.user.is_salesagent:
+     stock = Stock.objects.filter(branch=request.user.branch)
+    else:
+     stock = Stock.objects.all()
     return render(request, 'home/allstock.html', {'stock': stock})
 
 def stock_detail(request, stock_id):
@@ -127,20 +185,23 @@ def issue_item(request, pk):
             return redirect('receipt')
     return render(request, 'home/issue_item.html', {'issued_stock': issued_stock, 'salesform': salesform})
 
-def addstock(request,pk):
+def addstock(request, pk):
     issued_item = Stock.objects.get(id=pk)
-    form = UpdateStockForm(request.POST)
 
     if request.method == 'POST':
+        form = UpdateStockForm(request.POST, instance=issued_item)
         if form.is_valid():
-            added_quantity = int(request.POST['received_quantity'])
-            issued_item.tonnage_kgs += added_quantity
-            issued_item.save()
-            #to add to the remaining stock quantity is increasing
-            print(added_quantity)
-            print(issued_item.tonnage_kgs)
-            return redirect('allstock')
-    return render(request, 'home/addstock.html', {'form': form })
+            received_qty = form.cleaned_data['received_quantity']
+            issued_item.quantity += received_qty
+            issued_item.tonnage_kgs = issued_item.quantity
+            issued_item.save()  # Save the changes
+            return redirect('allstock')  # Redirect to a page that shows all stock
+    else:
+        form = UpdateStockForm(instance=issued_item)  # Initialize the form with the existing data
+
+    return render(request, 'home/addstock.html', {'form': form})
+
+
 
 def Login(request):
     if request.method == 'POST':
@@ -170,6 +231,8 @@ def Login(request):
 
     else:
         form = AuthenticationForm()
+        
+
         return render(request, 'home/login.html', {'form': form, 'title': 'Login'})
 
 
@@ -198,12 +261,33 @@ def creditsale(request):
     
     credits = CreditSale.objects.all()
     return render(request, 'home/creditsale.html', {'credits': credits})
-def credit_detail(request, pk):
- credit_sale = get_object_or_404(CreditSale, pk=pk)
- return render(request, 'home/credit_detail.html', {'credit_sale': credit_sale})
+def credit_detail(request, credit_id):
+    credit_sale = get_object_or_404(CreditSale, id=credit_id)
+    payments = credit_sale.payments.all()
+
+    if request.method == 'POST':
+        form = CreditPaymentForm(request.POST)
+        if form.is_valid():
+            payment = form.save(commit=False)
+            payment.credit_sale = credit_sale
+            payment.received_by = request.user # Ensure you're using custom profile
+            payment.save()
+            return redirect('credit_detail', credit_id=credit_id)
+    else:
+        form = CreditPaymentForm()
+
+    context = {
+        'credit_sale': credit_sale,
+        'payments': payments,
+        'form': form,
+    }
+    return render(request, 'home/credit_detail.html', context)
 
 def credit_list(request):
-    credits = CreditSale.objects.all()
+    if request.user.is_manager or request.user.is_salesagent:
+      credits = CreditSale.objects.filter(branch=request.user.branch)
+    else:
+      credits = CreditSale.objects.all()
     return render(request, 'home/credit_list.html',{'credits': credits})
 
 def add_credit_sale(request):
@@ -215,31 +299,70 @@ def add_credit_sale(request):
     else:
         form = CreditSaleForm()
     return render(request, 'home/add_credit_sale.html', {'form': form})
+@login_required
 def manager(request):
-    branches = Branch.objects.all()
-    produce_stock = {}
+    user = request.user
+    
+    if not user.is_manager:
+        return redirect('some_permission_denied_page')  # optional
 
-    # Fetching stock data for each produce in each branch
-    for produce in Produce.objects.all():
-        branch_stock = []
-        for branch in branches:
-            # Assuming you have a relationship between Branch and Produce for stock quantity
-            stock = produce.stock_set.filter(branch=branch).first()
-            stock_amount = stock.quantity if stock else 0
-            branch_stock.append({'branch': branch, 'quantity': stock_amount})
-        
+    branch = user.branch  # Branch assigned to manager
+    produce_list = Produce.objects.all()
+    branch_stock = []
 
-        produce_stock[produce] = branch_stock
-    print(produce_stock)
+    for produce in produce_list:
+        stock = Stock.objects.filter(produce=produce, branch=branch).first()
+        stock_quantity = stock.quantity if stock else 0
+        branch_stock.append({
+            'produce': produce,
+            'quantity': stock_quantity,
+            'tonnage_kgs': stock_quantity,
+            'branch': branch,
+        })
 
     return render(request, 'home/dashboard.html', {
-        'branches': branches,
-        'produce_stock': produce_stock,
+        'branch_stock': branch_stock,
+        'branch': branch,
     })
+    
+        
 
     
 def salesagent(request):
-    return render(request, 'home/dashboard2.html')
+    user = request.user
+    today = timezone.now().date()
+    month = today.month
+
+    sales_today = Sale.objects.filter(branch=user.branch, date=today)
+    total_today = sales_today.aggregate(total=Sum('amount_paid_ugx'))['total'] or 0
+    count_today = sales_today.count()
+
+    sales_month = Sale.objects.filter(branch=user.branch, date__month=month)
+    total_month = sales_month.aggregate(total=Sum('amount_paid_ugx'))['total'] or 0
+    count_month = sales_month.count()
+
+    pending_credit_count = CreditSale.objects.filter(branch=user.branch, is_paid=False).count()
+
+    top_products = (
+        Sale.objects.filter(branch=user.branch, sales_agent=user)
+        .values('produce__name')
+        .annotate(total_qty=Sum('quantity'))
+        .order_by('-total_qty')[:5]
+    )
+
+    recent_sales = Sale.objects.filter(branch=user.branch, sales_agent=user).order_by('-date')[:2]
+
+    context = {
+        'total_today': total_today,
+        'count_today': count_today,
+        'total_month': total_month,
+        'count_month': count_month,
+        'pending_credit_count': pending_credit_count,
+        'top_products': top_products,
+        'recent_sales': recent_sales,
+    }
+    return render(request, 'home/dashboard2.html', context)
+    
 # views.py
 
 def owner(request):
@@ -248,46 +371,13 @@ def owner(request):
     total_tonnage = Sale.objects.aggregate(total=Sum('quantity'))['total'] or 0
     total_credit = CreditSale.objects.aggregate(total=Sum('amount_due_ugx'))['total'] or 0
     available_stock = Stock.objects.aggregate(total=Sum('tonnage_kgs'))['total'] or 0
-
-    # Monthly Sales Data
-    monthly_sales = (
-        Sale.objects
-        .values('date__month')
-        .annotate(total=Sum('amount_paid_ugx'))
-        .order_by('date__month')
-    )
-    months = [f"Month {item['date__month']}" for item in monthly_sales]
-    sales_totals = [item['total'] for item in monthly_sales]
-
-    # Branch-wise Sales Data
-    branch_sales = (
-        Sale.objects
-        .values('branch')
-        .annotate(total=Sum('amount_paid_ugx'))
-        .order_by('branch')
-    )
-    branches = [item['branch'] for item in branch_sales]
-    branch_totals = [item['total'] for item in branch_sales]
-
-    # Generate Monthly Sales Bar Chart
-    sales_bar = go.Bar(x=months, y=sales_totals, marker_color='blue')
-    sales_fig = go.Figure(data=[sales_bar])
-    sales_fig.update_layout(title='Monthly Sales (UGX)', xaxis_title='Month', yaxis_title='Sales')
-    sales_chart = plot(sales_fig, output_type='div')
-
-    # Generate Branch-wise Sales Pie Chart
-    branch_pie = go.Pie(labels=branches, values=branch_totals)
-    branch_fig = go.Figure(data=[branch_pie])
-    branch_fig.update_layout(title='Sales by Branch')
-    branch_chart = plot(branch_fig, output_type='div')
-
+    stock = Stock.objects.all().order_by('-last_updated')[:3]
     context = {
         'total_sales': total_sales,
         'total_tonnage': total_tonnage,
         'total_credit': total_credit,
         'available_stock': available_stock,
-        'sales_chart': sales_chart,
-        'branch_chart': branch_chart,
+        'stock': stock
     }
     return render(request, 'home/dashboard3.html', context)
 
@@ -297,3 +387,117 @@ class StockDeleteView(DeleteView):
     model = Stock
     template_name = 'home/stock_confirm_delete.html'
     success_url = reverse_lazy('allstock')
+
+
+def custom_logout(request):
+    logout(request)
+    return render(request,'home/logout.html')
+
+def reports(request):
+    stock_summary = (
+    Stock.objects
+    .values('branch', 'produce__name')
+    .annotate(total_quantity=Sum('quantity'), total_tonnage=Sum('tonnage_kgs'))
+)
+    sales_summary = (
+    Sale.objects
+    .values('branch', 'produce__name')
+    .annotate(
+        total_quantity_sold=Sum('quantity'),
+        total_revenue=Sum('amount_paid_ugx'),
+        sales_count=Count('id')
+    )
+)
+    credit_summary = CreditSale.objects.values(
+    'branch', 'produce__name', 'buyer_name', 'amount_due_ugx', 'is_paid', 'due_date'
+)
+    context = {
+        'stock_summary': stock_summary,
+        'sales_summary': sales_summary,
+        'credit_summary': credit_summary,
+    }
+    return render(request, 'home/reports.html', context)
+    
+
+def allsales(request):
+    if request.user.is_manager or request.user.is_salesagent:
+        sales = Sale.objects.filter(branch=request.user.branch)
+    else:
+
+        sales = Sale.objects.all()
+    return render(request, 'home/allsales.html', {'sales': sales})
+
+
+def stock_edit(request, pk):
+    stock = get_object_or_404(Stock, pk=pk)
+    if request.method == 'POST':
+        form = UpdateStockForm(request.POST, instance=stock)
+        if form.is_valid():
+            form.save()
+            return redirect('allstock')
+    else:
+        form = UpdateStockForm(instance=stock)
+    return render(request, 'home/addstock.html', {'form': form})
+    
+    
+@login_required
+def delete_credit_sale(request, pk):
+    credit = get_object_or_404(CreditSale, pk=pk)
+    if request.user.is_manager or request.user.is_salesagent:
+        credit.delete()
+    return redirect('credit_list')
+    
+def is_manager_or_owner(user):
+    return user.is_authenticated and (user.is_manager or user.is_owner)
+
+@login_required
+@user_passes_test(is_manager_or_owner)
+def user_list(request):
+    if request.user.is_owner:
+      users = Userprofile.objects.all().order_by('username')
+    elif request.user.is_manager:
+      users = Userprofile.objects.filter(branch=request.user.branch)
+    else:
+         users = Userprofile.objects.none()  # You can add filters if needed
+    return render(request, 'home/user_list.html', {'users': users})
+
+@login_required
+@user_passes_test(is_manager_or_owner)
+
+
+
+def user_add(request):
+    if request.method == 'POST':
+        form = UserCreation(request.POST, request.FILES)
+        if form.is_valid():
+            form.save()
+            return redirect('user_list')
+        else:
+            # Log errors for debugging
+            logger.error(form.errors)
+    else:
+        form = UserCreation()
+
+    return render(request, 'home/user_form.html', {'form': form, 'title': 'Add User'})
+
+@login_required
+@user_passes_test(is_manager_or_owner)
+def user_edit(request, pk):
+    user = get_object_or_404(Userprofile, pk=pk)
+    if request.method == 'POST':
+        form = UserCreation(request.POST, request.FILES, instance=user)
+        if form.is_valid():
+            form.save()
+            return redirect('user_list')  # Redirect after saving
+    else:
+        form = UserCreation(instance=user)
+    return render(request, 'home/user_form.html', {'form': form, 'title': 'Edit User'})
+
+@login_required
+@user_passes_test(is_manager_or_owner)
+def user_delete(request, pk):
+    user = get_object_or_404(Userprofile, pk=pk)
+    if request.method == 'POST':
+        user.delete()
+        return redirect('user_list')  # Redirect after deleting
+    return render(request, 'home/user_confirm_delete.html', {'user': user})

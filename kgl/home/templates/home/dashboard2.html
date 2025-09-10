@@ -1,93 +1,112 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block content %}
-<style>
-  body, html {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      overflow-x: hidden;
-  }
-  
-  /* Remove padding from main content area */
-  main {
-      padding: 0 !important;
-  }
-  
-  /* Full-width sidebar that extends to the edge */
-  .sidebar {
-      margin-left: -50px; 
-      padding-left: 50px;
-      width: 300px; 
-      height: 700px;
-  }
-  
-  /* Fix container padding */
-  .main-content-wrapper {
-      padding-left: 0;
-      margin-left: 0;
-  }
-</style>
+<div class="container-fluid">
+    <div class="row min-vh-100">
+        <!-- Sidebar -->
+        <div class="col-md-2 bg-dark text-white vh-100 p-3" style="background-color: rgb(16, 159, 99);">
+            <h5 class="mb-4">Welcome, {{ user.username }}</h5>
+            <!--{% if user.profile_picture %}
+                <img src="{{ user.profile_picture.url }}" class="img-thumbnail mb-3" width="100" height="100">
+            {% else %}
+                <p>No image</p>
+            {% endif %}-->
+            
+            <!-- Updated navigation with icons and spacing -->
+            <ul class="nav flex-column">
+                <li class="nav-item mb-3">
+                    <a class="nav-link text-white d-flex align-items-center" href="/dashboard2/">
+                        <i class="fas fa-chart-line me-2"></i> Dashboard
+                    </a>
+                </li>
+                <li class="nav-item mb-3">
+                    <a class="nav-link text-white d-flex align-items-center" href="{% url 'allsales' %}">
+                        <i class="fas fa-shopping-cart me-2"></i> New Sale
+                    </a>
+                </li>
+                <li class="nav-item mb-3">
+                    <a class="nav-link text-white d-flex align-items-center" href="{% url 'credit_list' %}">
+                        <i class="fas fa-credit-card me-2"></i> Creditsales
+                    </a>
+                </li>
+                <li class="nav-item mb-3">
+                    <a class="nav-link text-white d-flex align-items-center" href="{% url 'allstock' %}">
+                        <i class="fas fa-boxes me-2"></i> Stock
+                    </a>
+                </li>
+            </ul>
+        </div>
 
-<div class="d-flex" >
-    <!-- Sidebar -->
-    <div class="sidebar" style="background-color: black; color: white;">
-        <h4 class="text-center mb-4 pt-4">Sales Menu</h4>
-        <ul class="nav flex-column">
-            <li class="nav-item mb-3">
-                <a href="{% url 'allstock' %}" class="nav-link text-white">📊 Record Sales</a>
-            </li>
-            <li class="nav-item mb-3">
-                <a href="{% url 'receipt' %}" class="nav-link text-white">🧾 Receipts</a>
-            </li>
-            <li class="nav-item mb-3">
-                <a href="{% url 'credit_list' %}" class="nav-link text-white">💳 Credit Sales</a>
-            </li>
-        </ul>
-    </div>
+        <!-- Main Content -->
+        <div class="col-md-10 bg-white">
+            <h2 class="mt-3">Sales Agent Dashboard</h2>
+            <div class="row">
+                <!-- Total Sales Today -->
+                <div class="col-md-4">
+                    <div class="card text-white bg-success mb-3">
+                        <div class="card-header">Today's Sales</div>
+                        <div class="card-body">
+                            <h5 class="card-title">UGX {{ total_today|floatformat:0 }}</h5>
+                            <p class="card-text">{{ count_today }} transactions</p>
+                        </div>
+                    </div>
+                </div>
 
-    <!-- Main Content -->
-    <div class="flex-grow-1 p-4" >
-        <h2>Welcome, {{ user.username }} - Sales Agent</h2>
-        <p class="mb-4">Manage your sales activities efficiently.</p>
+                <!-- This Month Sales -->
+                <div class="col-md-4">
+                    <div class="card text-white bg-primary mb-3">
+                        <div class="card-header">This Month</div>
+                        <div class="card-body">
+                            <h5 class="card-title">UGX {{ total_month|floatformat:0 }}</h5>
+                            <p class="card-text">{{ count_month }} transactions</p>
+                        </div>
+                    </div>
+                </div>
 
-        <div class="row g-4">
-            <!-- Card 1 -->
-            <div class="col-md-4">
-                <div class="card text-white bg-danger shadow" style="border-radius: 15px;">
-                    <div class="card-body">
-                        <h5 class="card-title">Record a Sale</h5>
-                        <p class="card-text">Quickly log a new sale transaction.</p>
-                        <a href="{% url 'allstock' %}" class="btn btn-light">Record</a>
+                <!-- Credit Sales Pending -->
+                <div class="col-md-4">
+                    <div class="card text-white mb-3" style="background-color:rgb(16, 159, 99) ;">
+                        <div class="card-header">Credit Sales Pending</div>
+                        <div class="card-body">
+                            <h5 class="card-title">{{ pending_credit_count }}</h5>
+                            <p class="card-text">Still due</p>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Card 2 -->
-            <div class="col-md-4">
-                <div class="card text-white bg-dark shadow" style="border-radius: 15px;">
-                    <div class="card-body">
-                        <h5 class="card-title">Receipts</h5>
-                        <p class="card-text">View and manage all receipts.</p>
-                        <a href="{% url 'receipt' %}" class="btn btn-danger">View Receipts</a>
+            <!-- Top Products -->
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-header">Top-Selling Products</div>
+                        <ul class="list-group list-group-flush">
+                            {% for item in top_products %}
+                            <li class="list-group-item">{{ item.produce__name }} - {{ item.total_qty|floatformat:1 }} kg</li>
+                            {% endfor %}
+                        </ul>
                     </div>
                 </div>
-            </div>
 
-            <!-- Card 3 -->
-            <div class="col-md-4">
-                <div class="card bg-white shadow" style="border-radius: 15px;">
-                    <div class="card-body text-dark">
-                        <h5 class="card-title">Credit Sales</h5>
-                        <p class="card-text">Manage customers' credit purchases.</p>
-                        <a href="{% url 'credit_list' %}" class="btn btn-danger">Manage Credit</a>
+                <!-- Recent Sales -->
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-header">Recent Sales</div>
+                        <ul class="list-group list-group-flush">
+                            {% for sale in recent_sales %}
+                            <li class="list-group-item">
+                                {{ sale.produce.name }} - {{ sale.quantity }} kg ({{ sale.date }})
+                            </li>
+                            {% endfor %}
+                        </ul>
                     </div>
                 </div>
             </div>
         </div>
-
-        <!-- Extra content to see scroll -->
-        <div style="height: 600px;"></div>
     </div>
 </div>
+
+<!-- Include Font Awesome in your base template or add it here -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 {% endblock %}

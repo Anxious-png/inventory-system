@@ -12,8 +12,8 @@
       <div class="card-footer">
         <form method="post">
           {% csrf_token %}
-          <button type="submit" class="btn btn-sm" style="background-color: maroon; color: #dee2e6;">Yes, Delete</button>
-          <a href="{% url 'stock_detail' object.id %}" class="btn btn-back" style="background-color: maroon; color: #dee2e6;">Cancel</a>
+          <button type="submit" class="btn btn-sm" style="background-color: red; color: #dee2e6;">Yes, Delete</button>
+          <a href="{% url 'stock_detail' object.id %}" class="btn btn-back" style="background-color: green; color: #dee2e6;">Cancel</a>
         </form>
       </div>
     </div>
@@ -56,7 +56,7 @@
 }
 
 .btn-delete {
-  background-color: #dc3545;
+  background-color: green;
 }
 
 .btn-back {

@@ -19,17 +19,25 @@ from django.urls import path
 from home import views
 from django.contrib.auth import views as auth_views
 from home.views import StockDeleteView
+from django.conf import settings
+from django.conf.urls.static import static
 
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('login/', views.Login, name='login'),  # 👈 Use custom login
-    path('logout/', auth_views.LogoutView.as_view(template_name='home/logout.html'), name='logout'),
+    path('login/', views.Login, name='login'),  # custom
+    path('logout/', views.custom_logout, name='logout'),
     path('signup/', views.signup, name='signup'),
     path('', views.homepage, name='index'),
     path('receipt/', views.receipt, name='receipt'),
     path('receipt_detail/<int:receipt_id>/', views.receipt_detail, name='receipt_detail'),
-    
+    path('reports/', views.reports, name='reports'),
+    path('allsales/', views.allsales, name='allsales'),
+    path('sale_detail/<int:sale_id>/', views.sale_detail, name='sale_detail'),
+    path('addsales/new/', views.new_sale, name='new_sale'),
+    path('addsales/<int:pk>/add/', views.addsales, name='addsales'),
+    path('sale/<int:pk>/delete/', views.delete_sale, name='sale_delete'),
+
     path('allstock/', views.allstock, name='allstock'),
     path('stock_detail/<int:stock_id>/', views.stock_detail, name='stock_detail'),
     path('stock/<int:pk>/delete/', StockDeleteView.as_view(), name='stock_delete'),
@@ -40,13 +48,20 @@ urlpatterns = [
     path('procurements/add/', views.procurement_create, name='procurement_create'),
     path('procurements/<int:pk>/edit/', views.procurement_edit, name='procurement_edit'),
     path('procurements/<int:pk>/delete/', views.procurement_delete, name='procurement_delete'),
+    path('procure/', views.procure, name='procure'),
+
+    path('users/', views.user_list, name='user_list'),
+    path('users/add/', views.user_add, name='user_add'),
+    path('users/<int:pk>/edit/', views.user_edit, name='user_edit'),
+    path('users/<int:pk>/delete/', views.user_delete, name='user_delete'),
+
 
     path('creditsale/', views.creditsale, name='creditsale'),
     path('credit_list/', views.credit_list, name='credit_list'),
-    path('credit_detail/<int:pk>/', views.credit_detail, name='credit_detail'),
+    path('credit_detail/<int:credit_id>/', views.credit_detail, name='credit_detail'),
     path('add_credit_sale/', views.add_credit_sale, name='add_credit_sale'),
-
+    path('credit_delete/<int:pk>/', views.delete_credit_sale, name='credit_delete'),
     path('dashboard/', views.manager, name='dashboard'),
     path('dashboard2/', views.salesagent, name='dashboard2'),
     path('dashboard3/', views.owner, name='dashboard3'),
-]
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

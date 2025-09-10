@@ -6,7 +6,7 @@
 <style>
     /* Inventory Page Styles */
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     background-image: url(/kgl/home/static/images/img2.jpg);
     margin: 0;
     padding: 0;
@@ -16,7 +16,7 @@ body {
 .inventory-header {
     text-align: center;
     padding: 30px 20px;
-    background-color: firebrick;
+    background-color:  rgb(16, 168, 120);
     color: white;
 }
 
@@ -29,6 +29,12 @@ body {
     margin-top: 10px;
     font-size: 1.2rem;
 }
+.slogan {
+  font-style: italic;
+  font-size: 1.2em;
+  color: #f0f0f0;
+}
+
 
 /* Filters Section */
 .filters {
@@ -49,120 +55,38 @@ body {
 }
 
 /* Produce Cards Container */
-.produce-container {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 25px;
-    justify-content: center;
-    padding: 20px;
-    background-image: url(/static/images/img2.png/);
-}
 
-/* Individual Produce Card */
-.produce-card {
-    background: white;
-    border: 1px solid #e0e0e0;
-    border-radius: 12px;
-    width: 300px;
-    padding: 20px;
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
+.card-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 35px;
+            padding: 20px;
+        }
+        .card {
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            width: 155px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .card h3 {
+            margin-bottom: 10px;
+        }
+        .card p {
+            margin: 5px 0;
+        }
 
-.produce-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 12px 20px rgba(0, 0, 0, 0.12);
-}
-
-/* Card Header */
-.produce-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 15px;
-}
-
-.produce-header h2 {
-    font-size: 1.5rem;
-    color: #333;
-}
-
-.produce-type {
-    font-size: 0.9rem;
-    color: #777;
-    background: #eef2f7;
-    padding: 5px 10px;
-    border-radius: 12px;
-}
-
-/* Price Section */
-.produce-price {
-    margin-bottom: 15px;
-}
-
-.price-label {
-    font-weight: 600;
-    color: #555;
-}
-
-.price-value {
-    color: #28a745;
-    font-size: 1.2rem;
-    margin-left: 5px;
-}
-
-/* Stock Section */
-.stock-container {
-    margin-top: 10px;
-}
-
-.stock-container h3 {
-    font-size: 1.2rem;
-    margin-bottom: 10px;
-    color: #444;
-}
-
-.branch-stocks {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.branch-stock {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: #f2f2f2;
-    padding: 8px 12px;
-    border-radius: 8px;
-}
-
-.branch-name {
-    font-weight: 600;
-    color: #555;
-}
-
-.stock-amount {
-    font-weight: bold;
-    color: #333;
-}
-
-/* Highlight low stock */
-.low-stock {
-    color: #d93025;
-    background-color: #ffe6e6;
-    padding: 5px 10px;
-    border-radius: 8px;
-}
 
 </style>
 <div class="inventory-header">
     <img src="/static/images/logo.png/" width="80" height="60" alt="logo.png">
-    <h1>Karibu Grocery Limited</h1>
-    <p>View stock levels across all branches</p>
+    <h1>Welcome to Karibu Grocery Limited</h1>
+    <p>"Locally Sourced,Community Approved"</p>
 </div>
 
-<div class="filters">
+<!--<div class="filters">
     <select id="type-filter">
         <option value="all">All Types</option>
         {% for produce, stocks in produce_stock.items %}
@@ -174,36 +98,24 @@ body {
     </select>
     
     <input type="text" id="search-input" placeholder="Search produce...">
-</div>
-
-<div class="produce-container" style="background-image: url(/static/images/img2.jpg/);">
-    {% for produce, branch_stock in produce_stock.items %}
-    <div class="produce-card" data-type="{{ produce.produce_type }}">
-        <div class="produce-header">
-            <h2>{{ produce.name }}</h2>
-            <span class="produce-type">{{ produce.produce_type }}</span>
-        </div>
-        <div class="produce-price">
-            <span class="price-label">Price:</span>
-            <span class="price-value">{{ produce.price_per_kg }} per kg</span>
-        </div>
-        <div class="stock-container">
-            <h3>Available Stock</h3>
-            <div class="branch-stocks">
-                {% for stock in branch_stock %}
-                <div class="branch-stock">
-                    <div class="branch-name">{{ stock.branch.name }}</div>
-                    <div class="stock-amount {% if stock.quantity < 10 %}low-stock{% endif %}"></div>
-                    <div class="stock-amount {% if stock.quantity < 10 %}low-stock{% endif %}">
-                        {{ stock.quantity }} kg
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
+</div>-->
+<div style="margin-bottom: 10px; text-align: right; padding: 10px;"> 
+    <a href="{% url 'login' %}"><button type="submit" class="btn btn-lg" style="background-color: rgb(16, 168, 120); color: black; border-radius: 10%; padding: 15px 20px; font-size: 1.4rem;">Login</button>
     </div>
+
+</a>
+</div>
+<h1 style="text-align:center;">OUR PRODUCTS</h1>
+<div class="card-container" >
+    {% for product in products %}
+        <div class="card">
+            <img src="{% static 'images/' %}{{ product.name|lower }}.jpg" alt="{{ product.name }}" width="150" height="150">
+            <h3>{{ product.name }}</h3>
+            <p>Type: {{ product.produce_type }}</p>
+            <p>Price : {{ product.price_per_kg }}</p>
+        </div>
     {% endfor %}
 </div>
-
 {% endblock %}
+
 
